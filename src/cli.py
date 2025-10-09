@@ -1,6 +1,8 @@
+"""Command-line interface for the calculator tool."""
+
 import sys
 import click
-from calculator import add, subtract, multiply, divide, power, square_root
+from src.calculator import add, subtract, multiply, divide, power, square_root
 
 
 @click.command()
@@ -8,7 +10,7 @@ from calculator import add, subtract, multiply, divide, power, square_root
 @click.argument("num1", type=float)
 @click.argument("num2", type=float, required=False)
 def calculate(operation, num1, num2=None):
-    """Simple calculator CLI"""
+    """Simple calculator CLI."""
     try:
         if operation == "add":
             result = add(num1, num2)
@@ -26,7 +28,6 @@ def calculate(operation, num1, num2=None):
             click.echo(f"Unknown operation: {operation}")
             sys.exit(1)
 
-        # Format result nicely
         if result == int(result):
             click.echo(int(result))
         else:
@@ -35,10 +36,10 @@ def calculate(operation, num1, num2=None):
     except ValueError as e:
         click.echo(f"Error: {e}")
         sys.exit(1)
-    except Exception as e:
+    except Exception as e:  # pylint: disable=broad-exception-caught
         click.echo(f"Unexpected error: {e}")
         sys.exit(1)
 
 
 if __name__ == "__main__":
-    calculate()
+    calculate()  # pylint: disable=no-value-for-parameter
