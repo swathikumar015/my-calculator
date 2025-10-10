@@ -9,9 +9,10 @@ jobs:
   # Build stage: prepare Python and install dependencies
   build:
     runs-on: ubuntu-latest
+    # Removed 'outputs: python-version: "3.13"' as it's not strictly necessary for this setup
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4 # Changed to v4 (standard practice)
+        uses: actions/checkout@v4 # Updated to v4 for consistency
       - name: Set up Python 3.13
         uses: actions/setup-python@v4
         id: set-python
@@ -29,9 +30,8 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           pip install -r requirements.txt
-          # It's better to install the project here too, as other jobs might not have it cached
-          pip install -e . # <--- ADDED: Fixes 'ModuleNotFoundError'
-          echo "Dependencies installed successfully"
+          pip install -e . # <--- FIX: Install project for package visibility
+          echo "✅ Dependencies installed successfully"
 
   # Test stage: run unit/integration tests
   test:
@@ -44,18 +44,18 @@ jobs:
         uses: actions/setup-python@v4
         with:
           python-version: '3.13'
-      - name: Install Dependencies and Project # <--- UPDATED NAME
+      - name: Install Dependencies and Project # <--- Updated Name
         run: |
           python -m pip install --upgrade pip
           pip install -r requirements.txt
-          pip install -e . # <--- ADDED: Fixes 'ModuleNotFoundError'
+          pip install -e . # <--- FIX: Install project for package visibility
       - name: Unit Tests with Coverage
         run: |
-          echo "Running unit tests..."
+          echo "🔧 Running unit tests..."
           pytest tests/unit/ -v --cov=src --covreport=term --cov-report=xml
       - name: Integration Tests
         run: |
-          echo "Running integration tests..."
+          echo "🚀 Running integration tests..."
           pytest tests/integration/ -v --tb=short
 
   # Coverage stage: run coverage and upload HTML report
@@ -69,14 +69,14 @@ jobs:
         uses: actions/setup-python@v4
         with:
           python-version: '3.13'
-      - name: Install Dependencies and Project # <--- UPDATED NAME
+      - name: Install Dependencies and Project # <--- Updated Name
         run: |
           python -m pip install --upgrade pip
           pip install -r requirements.txt
-          pip install -e . # <--- ADDED: Fixes 'ModuleNotFoundError'
+          pip install -e . # <--- FIX: Install project for package visibility
       - name: Run tests with coverage and generate HTML report
         run: |
-          echo "Checking test coverage..."
+          echo "🔍 Checking test coverage..."
           pytest tests/ --cov=src --cov-fail-under=80 --cov-report=term-missing --cov-report=html # <--- FIXED: uses --cov-report=html
       - name: Upload coverage HTML
         uses: actions/upload-artifact@v4
@@ -95,14 +95,14 @@ jobs:
         uses: actions/setup-python@v4
         with:
           python-version: '3.13'
-      - name: Install pylint and Project # <--- UPDATED NAME
+      - name: Install pylint and Project # <--- Updated Name
         run: |
           python -m pip install --upgrade pip
-          pip install -r requirements.txt # Use requirements.txt to ensure pylint is installed
-          pip install -e . # <--- ADDED: Fixes 'ModuleNotFoundError' for pylint
+          pip install -r requirements.txt
+          pip install -e . # <--- FIX: Install project for pylint to find 'src' imports
       - name: Run pylint and save report
         run: |
-          echo "Running pylint..."
+          echo "✨ Running pylint..."
           pylint src/ --output-format=text > lint_report.txt || true
           echo "Saved lint report to lint_report.txt"
           # enforce threshold (set to 7.0 here; change to 8.0 if you prefer stricter)
@@ -134,15 +134,16 @@ jobs:
         uses: actions/setup-python@v4
         with:
           python-version: '3.13'
-      - name: Install black and Project # <--- UPDATED NAME
+      - name: Install black and Project # <--- Updated Name
         run: |
           python -m pip install --upgrade pip
-          pip install -r requirements.txt # Use requirements.txt to ensure black is installed
-          pip install -e . # <--- ADDED: Install project
-      - name: Check formatting with black (strict fail) # <--- Reverting to standard check
+          pip install -r requirements.txt
+          pip install -e . # <--- FIX: Install project for consistency
+      - name: Check formatting with black (check)
+        # Note: We are setting this back to a standard check that fails the job if formatting is needed.
         run: |
-          echo "Checking formatting with black..."
-          black src/ tests/ --check # This will fail the job if unformatted
+          echo "🎨 Checking formatting with black..."
+          black src/ tests/ --check
       - name: Show black diff (if any)
         run: black src/ tests/ --diff || true
 
@@ -157,14 +158,14 @@ jobs:
         uses: actions/setup-python@v4
         with:
           python-version: '3.13'
-      - name: Install bandit and Project # <--- UPDATED NAME
+      - name: Install bandit and Project # <--- Updated Name
         run: |
           python -m pip install --upgrade pip
-          pip install -r requirements.txt # Use requirements.txt to ensure bandit is installed
-          pip install -e . # <--- ADDED: Install project
+          pip install -r requirements.txt
+          pip install -e . # <--- FIX: Install project for Bandit to analyze 'src'
       - name: Run bandit (console)
         run: |
-          echo "Running bandit security scan..."
+          echo "🛡️ Running bandit security scan..."
           bandit -r src/ -v || true
       - name: Run bandit (json output)
         run: |
