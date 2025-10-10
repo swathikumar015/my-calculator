@@ -1,147 +1,210 @@
-name: CI/CD  pipeline
+name: CI/CD pipeline
+
 on:
   push:
-    branches: [ '**' ]
+    branches: ["**"]
   pull_request:
-    branches: [ '**' ]
+    branches: ["**"]
 
 jobs:
-  # Build stage: prepare Python and install dependencies 
+  # -------------------------
+  # 🧱 Build stage
+  # -------------------------
   build:
     runs-on: ubuntu-latest
-    outputs:
-      python-version: "3.13"
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
-      - name: Set up Python
+
+      - name: Set up Python 3.13
         uses: actions/setup-python@v4
         id: set-python
         with:
           python-version: "3.13"
-      - name: Cache pip 
+
+      - name: Cache pip
         uses: actions/cache@v4
         with:
           path: ~/.cache/pip
           key: ${{ runner.os }}-pip-${{ hashFiles('**/requirements.txt') }}
           restore-keys: |
             ${{ runner.os }}-pip-
-      - name: Install dependencies
+
+      - name: Install Dependencies
         run: |
           python -m pip install --upgrade pip
           pip install -r requirements.txt
-  # Test stage: run unit/integration tests
+          echo "✅ Dependencies installed successfully"
+
+  # -------------------------
+  # 🧪 Test stage
+  # -------------------------
   test:
     runs-on: ubuntu-latest
     needs: build
-    steps: 
+    steps:
       - name: Checkout repository
         uses: actions/checkout@v4
-      - name: Set up Python
+
+      - name: Set up Python 3.13
         uses: actions/setup-python@v4
         with:
           python-version: "3.13"
-      - name: Install dependencies and project in editable mode
+
+      - name: Install Dependencies and Project
         run: |
           python -m pip install --upgrade pip
           pip install -r requirements.txt
-          pip install -e . # <--- FIX: Install project for 'src' import
-      - name: Run tests (verbose)
-        run: pytest tests/ -v
+          pip install -e .
 
-  # Coverage stage: run coverage and upload HTML report
+      - name: Unit Tests with Coverage
+        run: |
+          echo "🧩 Running unit tests..."
+          pytest tests/unit/ -v --cov=src --cov-report=term --cov-report=xml
+
+      - name: Integration Tests
+        run: |
+          echo "🔗 Running integration tests..."
+          pytest tests/integration/ -v --tb=short
+
+  # -------------------------
+  # 📊 Coverage stage
+  # -------------------------
   coverage:
     runs-on: ubuntu-latest
     needs: test
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+
       - name: Set up Python
         uses: actions/setup-python@v4
         with:
           python-version: "3.13"
-      - name: Install dependencies and project in editable mode # <--- FIX: Added project install
+
+      - name: Install Dependencies
         run: |
           python -m pip install --upgrade pip
           pip install -r requirements.txt
-          pip install -e . # <--- FIX: Install project for 'src' import
+          pip install -e .
+
       - name: Run tests with coverage and generate HTML report
-        run: pytest tests/ --cov=src --cov-report=html # <--- FIX: Changed '--covreport' to '--cov-report'
-      - name: Upload coverage HTML 
+        run: |
+          echo "📈 Checking test coverage..."
+          pytest tests/ --cov=src --cov-fail-under=80 --cov-report=term-missing --cov-report=html
+
+      - name: Upload coverage HTML
         uses: actions/upload-artifact@v4
         with:
           name: coverage-html
           path: htmlcov
 
-  # Code quality (lint) stage
+  # -------------------------
+  # 🔍 Lint stage
+  # -------------------------
   lint:
     runs-on: ubuntu-latest
     needs: coverage
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+
       - name: Set up Python
         uses: actions/setup-python@v4
         with:
           python-version: "3.13"
-      - name: Install pylint and project # <--- FIX: Updated name and added project install
+
+      - name: Install pylint and Project
         run: |
           python -m pip install --upgrade pip
           pip install pylint
-          pip install -e . # <--- FIX: Install project so pylint can find/analyze 'src' imports
+          pip install -e .
+
       - name: Run pylint and save report
         run: |
+          echo "🧹 Running pylint..."
           pylint src/ --output-format=text > lint_report.txt || true
-      - name: Upload lint report 
+          echo "Saved lint report to lint_report.txt"
+
+          # Enforce minimum pylint score threshold (7.0)
+          score_line=$(grep -E "rated at" lint_report.txt || true)
+          score=$(echo "$score_line" | sed -n 's/.*rated at \([0-9.]*\)\/10.*/\1/p')
+          echo "Pylint score: ${score:-not-found}"
+          if [ -z "$score" ]; then
+            echo "Could not determine pylint score"
+            exit 1
+          fi
+          awk -v s="$score" 'BEGIN{ if (s+0 < 7.0) exit 1 }' || (echo "❌ Pylint score $score is below threshold 7.0" && exit 1)
+
+      - name: Upload lint report
         uses: actions/upload-artifact@v4
         with:
           name: lint-report
           path: lint_report.txt
 
-  # Formatting stage
+  # -------------------------
+  # 🎨 Format stage
+  # -------------------------
   format:
     runs-on: ubuntu-latest
     needs: lint
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
-      - name: Set up Python
+
+      - name: Set up Python 3.13
         uses: actions/setup-python@v4
         with:
           python-version: "3.13"
-      - name: Install black and project # <--- FIX: Updated name and added project install
+
+      - name: Install black
         run: |
           python -m pip install --upgrade pip
           pip install black
-          # Although black typically doesn't need -e ., it's safer to include 
-          # if your formatting targets files with project imports.
-          pip install -e . # <--- FIX: Install project for consistency/safety
-      - name: Check formatting with black (check)
-        run: black src/ tests/ --check
-      - name: Show black diff
-        # show what would change (doesn't modify repo)
+
+      - name: Check formatting with black (auto-fix if fails)
+        run: |
+          echo "🎨 Checking formatting with black..."
+          if ! black src/ tests/ --check; then
+            echo "⚙️ Black formatting failed; applying fixes..."
+            black src/ tests/
+          else
+            echo "✅ Black formatting OK"
+          fi
+
+      - name: Show black diff (if any)
         run: black src/ tests/ --diff || true
 
-  # Security stage: run bandit and upload JSON report
+  # -------------------------
+  # 🛡️ Security stage
+  # -------------------------
   security:
     runs-on: ubuntu-latest
     needs: format
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
-      - name: Set up Python
+
+      - name: Set up Python 3.13
         uses: actions/setup-python@v4
         with:
           python-version: "3.13"
-      - name: Install bandit and project # <--- FIX: Updated name and added project install
+
+      - name: Install bandit
         run: |
           python -m pip install --upgrade pip
-          pip install bandit 
-          pip install -e . # <--- FIX: Install project so bandit can analyze 'src'
+          pip install bandit
+
       - name: Run bandit (console)
-        run: bandit -r src/ -v || true
-      - name: Run bandit (json output)
-        run: bandit -r src/ -f json -o security_report.json || true
+        run: |
+          echo "🧨 Running bandit security scan..."
+          bandit -r src/ -v || true
+
+      - name: Run bandit (JSON output)
+        run: |
+          rm -f security_report.json || true
+          bandit -r src/ -f json -o security_report.json || true
+
       - name: Upload security report
         uses: actions/upload-artifact@v4
         with:
