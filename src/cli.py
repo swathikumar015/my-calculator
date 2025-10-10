@@ -12,6 +12,9 @@ from src.calculator import add, subtract, multiply, divide, power, square_root
 def calculate(operation, num1, num2=None):
     """Simple calculator CLI."""
     try:
+        if operation in {"add", "subtract", "multiply", "divide", "power"} and num2 is None:
+            click.echo(f"Error: Missing second operand for {operation}")
+            sys.exit(1)
         if operation == "add":
             result = add(num1, num2)
         elif operation == "subtract":
@@ -36,7 +39,7 @@ def calculate(operation, num1, num2=None):
     except ValueError as e:
         click.echo(f"Error: {e}")
         sys.exit(1)
-    except Exception as e:  # pylint: disable=broad-exception-caught
+    except Exception as e:
         click.echo(f"Unexpected error: {e}")
         sys.exit(1)
 
