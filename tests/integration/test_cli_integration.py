@@ -20,6 +20,12 @@ class TestCLIIntegration:
         assert res.exit_code == 0
         assert res.output.strip() == "8"
 
+    def test_cli_subtract_integration(self):
+        # NEW TEST: Covers 'subtract' logic in cli.py
+        res = self.run_cli("subtract", "10", "4")
+        assert res.exit_code == 0
+        assert res.output.strip() == "6"
+
     def test_cli_multiply_integration(self):
         res = self.run_cli("multiply", "4", "7")
         assert res.exit_code == 0
@@ -30,10 +36,23 @@ class TestCLIIntegration:
         assert res.exit_code == 0
         assert res.output.strip() == "5"
 
+    def test_cli_power_integration(self):
+        # NEW TEST: Covers 'power' logic in cli.py
+        res = self.run_cli("power", "2", "3")
+        assert res.exit_code == 0
+        assert res.output.strip() == "8"
+
     def test_cli_sqrt_integration(self):
         res = self.run_cli("sqrt", "16")
         assert res.exit_code == 0
         assert res.output.strip() == "4"
+
+    def test_cli_sqrt_error_integration(self):
+        # NEW TEST: Covers ValueError path (Line 54) in cli.py 
+        # and negative root handling in calculator.py
+        res = self.run_cli("sqrt", "-4")
+        assert res.exit_code == 1
+        assert "Cannot take square root of a negative number" in res.output
 
     def test_cli_error_handling_integration(self):
         res = self.run_cli("divide", "10", "0")
@@ -45,6 +64,7 @@ class TestCLIIntegration:
         assert res.exit_code == 1
         assert "Unknown operation" in res.output
 
+# No changes needed for TestCalculatorModuleIntegration as it's separate unit-style testing
 
 class TestCalculatorModuleIntegration:
     """Test calculator module functions work together"""
@@ -54,9 +74,9 @@ class TestCalculatorModuleIntegration:
         from src.calculator import add, multiply, divide
 
         # Calculate (5 + 3) * 2 / 4
-        step1 = add(5, 3)      # 8
-        step2 = multiply(step1, 2)  # 16
-        step3 = divide(step2, 4)    # 4
+        step1 = add(5, 3) 		# 8
+        step2 = multiply(step1, 2) 	# 16
+        step3 = divide(step2, 4) 	# 4
         assert step3 == 4.0
 
     def test_complex_calculation_integration(self):
@@ -64,9 +84,9 @@ class TestCalculatorModuleIntegration:
         from src.calculator import power, square_root, add
 
         # Calculate sqrt(3^2 + 4^2) = 5 (Pythagorean theorem)
-        a_squared = power(3, 2)          # 9
-        b_squared = power(4, 2)          # 16
-        sum_squares = add(a_squared, b_squared)  # 25
-        hypotenuse = square_root(sum_squares)    # 5
+        a_squared = power(3, 2) 		# 9
+        b_squared = power(4, 2) 		# 16
+        sum_squares = add(a_squared, b_squared) 	# 25
+        hypotenuse = square_root(sum_squares) 	# 5
 
         assert hypotenuse == 5.0
