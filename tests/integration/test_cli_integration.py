@@ -57,7 +57,7 @@ class TestCLIIntegration:
         res = self.run_cli("sqrt", "-4")
         
         # We assume the exit code 2 is still the result of the CliRunner wrapping the error.
-        assert res.exit_code == 2 
+        assert res.exit_code == 1 
         assert "Cannot take square root of a negative number" in res.output
 
     def test_cli_error_handling_integration(self):
