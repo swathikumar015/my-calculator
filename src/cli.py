@@ -1,15 +1,13 @@
-"""Command-line interface for the calculator tool."""
+"""
+Command Line Interface for Calculator
+
+Example:
+    python src/cli.py add 5 3
+"""
 
 import sys
 import click
-from src.calculator import (
-    add,
-    subtract,
-    multiply,
-    divide,
-    power,
-    square_root,
-)
+from src.calculator import add, subtract, multiply, divide, power, square_root
 
 
 @click.command()
@@ -17,17 +15,8 @@ from src.calculator import (
 @click.argument("num1", type=float)
 @click.argument("num2", type=float, required=False)
 def calculate(operation, num1, num2=None):
-    """Simple calculator CLI."""
+    """Simple calculator CLI"""
     try:
-        # Validate operands for operations that need two numbers
-        if (
-            operation in {"add", "subtract", "multiply", "divide", "power"}
-            and num2 is None
-        ):
-            click.echo(f"Error: Missing second operand for '{operation}'")
-            sys.exit(1)
-
-        # Perform the requested operation
         if operation == "add":
             result = add(num1, num2)
         elif operation == "subtract":
@@ -38,13 +27,13 @@ def calculate(operation, num1, num2=None):
             result = divide(num1, num2)
         elif operation == "power":
             result = power(num1, num2)
-        elif operation in {"square_root", "sqrt"}:
+        elif operation in ("square_root", "sqrt"):
             result = square_root(num1)
         else:
             click.echo(f"Unknown operation: {operation}")
             sys.exit(1)
 
-        # Format and display result
+        # Format result nicely
         if result == int(result):
             click.echo(int(result))
         else:
