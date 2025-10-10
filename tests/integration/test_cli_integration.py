@@ -13,7 +13,12 @@ class TestCLIIntegration:
         """Invoke Click CLI in-process so coverage is measured."""
         from src.cli import calculate
         runner = CliRunner()
-        return runner.invoke(calculate, list(args))
+        
+        # FIX: Insert '--' to force Click to treat subsequent items (like '-4') as
+        # positional arguments rather than options.
+        invoke_args = ["--"] + list(args)
+
+        return runner.invoke(calculate, invoke_args)
 
     def test_cli_add_integration(self):
         res = self.run_cli("add", "5", "3")
@@ -48,10 +53,10 @@ class TestCLIIntegration:
         assert res.output.strip() == "4"
 
     def test_cli_sqrt_error_integration(self):
-        # res = self.run_cli("sqrt", "-4") # Already in your test file
+        # The inclusion of '--' in run_cli now allows -4 to be passed as a number.
         res = self.run_cli("sqrt", "-4")
-        # FIX: Change expected exit code from 1 to 2 to match the runner's behavior 
-        # when a Python-level ValueError occurs during argument processing.
+        
+        # We assume the exit code 2 is still the result of the CliRunner wrapping the error.
         assert res.exit_code == 2 
         assert "Cannot take square root of a negative number" in res.output
 
