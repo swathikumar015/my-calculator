@@ -29,8 +29,12 @@ class TestCLIIntegration:
         # Call subtract with only one operand; CLI should exit with non-zero and print an error
         result = self.run_cli("subtract", "5")
         assert result.returncode == 1
-        # CLI prints a generic unexpected error message for this case
-        assert result.stdout.strip().startswith("Unexpected error:")
+        
+        # FIX: The CLI code prints "Error: Missing second operand for subtract" 
+        # when an argument is missing. The test should assert this specific message, 
+        # not the generic "Unexpected error:".
+        expected_output_start = "Error: Missing second operand for subtract"
+        assert result.stdout.strip().startswith(expected_output_start)
 
     def test_cli_multiply_integration(self):
         """Test CLI can perform multiplication"""
